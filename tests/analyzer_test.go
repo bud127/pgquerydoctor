@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -18,5 +19,29 @@ Execution Time: 50.000 ms`
 	md := report.Markdown(result)
 	if len(result.Findings) == 0 || !strings.Contains(md, "PgQueryDoctor Report") {
 		t.Fatalf("expected findings and markdown report")
+	}
+}
+
+func TestEquivalentPlanFormats(t *testing.T) {
+	sql := "SELECT id FROM orders WHERE paid"
+	text := analyzer.Analyze(sql, "Nested Loop\n  -> Seq Scan on orders (rows=100000)")
+	json := analyzer.Analyze(sql, `[{"Plan":{"Node Type":"Nested Loop","Plans":[
+		{"Node Type":"Seq Scan","Relation Name":"orders","Plan Rows":100000}
+	]}}]`)
+	if !reflect.DeepEqual(json.Findings, text.Findings) {
+		t.Fatalf("JSON: %+v; text: %+v", json.Findings, text.Findings)
+	}
+}
+
+func TestInvalidJSONDoesNotProduceFindings(t *testing.T) {
+	for _, raw := range []string{
+		`[{"Plan":`, `[]`, `[{}]`,
+		`[{"Plan":{"Node Type":"Seq Scan","Plans":[{}]}}]`,
+		`[{"Plan":{"Node Type":"Sort"}},{"Plan":{"Node Type":"Seq Scan"}}]`,
+	} {
+		result := analyzer.Analyze("SELECT 1", raw)
+		if result.Plan.ParseError == nil || len(result.Findings) != 0 {
+			t.Errorf("expected a parse error without findings for %s", raw)
+		}
 	}
 }

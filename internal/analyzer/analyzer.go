@@ -18,6 +18,9 @@ type Result struct {
 func Analyze(sql, plan string) Result {
 	qi := parser.Parse(sql)
 	pi := explain.Parse(plan)
+	if pi.ParseError != nil {
+		return Result{Query: qi, Plan: pi}
+	}
 	ctx := rules.Context{Query: qi, Plan: pi}
 	findings := rules.Run(ctx)
 	return Result{Query: qi, Plan: pi, Findings: findings}

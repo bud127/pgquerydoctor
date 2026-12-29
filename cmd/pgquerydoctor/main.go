@@ -34,7 +34,7 @@ func main() {
 func runAnalyze(writeReport bool) {
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
 	queryPath := fs.String("query", "", "Path to SQL query file")
-	explainPath := fs.String("explain", "", "Path to EXPLAIN ANALYZE output file")
+	explainPath := fs.String("explain", "", "Path to EXPLAIN output (text or JSON)")
 	outputPath := fs.String("output", "", "Path to Markdown output file")
 	_ = fs.Parse(os.Args[2:])
 	sql := mustRead(*queryPath, "--query is required")
@@ -43,6 +43,10 @@ func runAnalyze(writeReport bool) {
 		plan = mustRead(*explainPath, "")
 	}
 	result := analyzer.Analyze(sql, plan)
+	if result.Plan.ParseError != nil {
+		fmt.Fprintln(os.Stderr, result.Plan.ParseError)
+		os.Exit(2)
+	}
 	md := report.Markdown(result)
 	if writeReport && *outputPath != "" {
 		mustWrite(*outputPath, md)

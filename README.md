@@ -41,7 +41,7 @@ PgQueryDoctor gives a simple Markdown report with evidence, likely root cause, r
   - subquery
   - `DISTINCT ON`
   - JSONB operators
-- Analyze EXPLAIN text:
+- Analyze EXPLAIN text or JSON:
   - Seq Scan
   - Index Scan
   - Bitmap Heap Scan
@@ -72,6 +72,14 @@ go build -o pgquerydoctor ./cmd/pgquerydoctor
 
 ```bash
 ./pgquerydoctor analyze --query examples/query.sql --explain examples/explain.txt
+```
+
+For JSON, save the raw array returned by `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`
+for a single statement, without the client table header or row count. The same
+`--explain` option detects the format for both `analyze` and `report`:
+
+```bash
+./pgquerydoctor analyze --query examples/query.sql --explain plan.json
 ```
 
 Generate Markdown report:
@@ -177,7 +185,7 @@ Recommended indexes should be validated on production-like data before deploymen
 cmd/pgquerydoctor          CLI entrypoint
 internal/analyzer        Analysis orchestration
 internal/parser          Lightweight SQL shape parser
-internal/explain         EXPLAIN text parser
+internal/explain         EXPLAIN text and JSON parsers
 internal/rules           Rule engine
 internal/report          Markdown report generator
 examples                 Sample SQL and EXPLAIN files
@@ -225,7 +233,6 @@ This is keyset pagination. It is usually faster for infinite scroll and large da
 
 ## Roadmap
 
-- JSON EXPLAIN parser
 - Schema-aware index recommendations
 - Table statistics support
 - Configurable rule thresholds

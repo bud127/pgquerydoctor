@@ -6,8 +6,11 @@ import (
 	"strings"
 )
 
+const highRowThreshold = 100000
+
 type PlanInfo struct {
 	Raw               string
+	ParseError        error
 	HasSeqScan        bool
 	HasIndexScan      bool
 	HasBitmapHeapScan bool
@@ -24,6 +27,9 @@ type PlanInfo struct {
 }
 
 func Parse(raw string) PlanInfo {
+	if s := strings.TrimSpace(raw); strings.HasPrefix(s, "[") || strings.HasPrefix(s, "{") {
+		return parseJSON(raw)
+	}
 	lower := strings.ToLower(raw)
 	pi := PlanInfo{Raw: raw}
 	pi.HasSeqScan = strings.Contains(lower, "seq scan")
@@ -76,7 +82,7 @@ func extractHighRows(raw string) []string {
 			continue
 		}
 		rows, _ := strconv.Atoi(m[1])
-		if rows >= 100000 {
+		if rows >= highRowThreshold {
 			out = append(out, strings.TrimSpace(line))
 		}
 	}
